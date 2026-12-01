@@ -3,6 +3,14 @@
 All notable changes to eterpost-sorter. Versions follow [Semantic Versioning](https://semver.org/);
 before 1.0 a minor version brings new features and a patch version brings fixes.
 
+## 0.4.0 — 2026-12-01
+
+- New `webhook` database driver: reports every address excluded for a delivery error to
+  another system over HTTP (`{address, status, diagnostic, date}` with a Bearer key), for
+  example the Etersoft sales system. Combine it with `mail-server` in a `database` array.
+- The DSN handler passes the DSN status, a description, the bounce date and the diagnostic
+  code to the database drivers; non-standard bounces get `5.0.0` or `4.0.0` by failure type.
+
 ## 0.3.0 — 2026-11-10
 
 The first tagged release under the Eterpost organization.
