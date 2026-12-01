@@ -92,7 +92,7 @@ use a separate Redis instance.
 ## Database drivers
 
 mail-sorter can be started directly or through your custom wrapper. It depends on your
-address database format. Three database drivers are built in. `config.database` can
+address database format. Four database drivers are built in. `config.database` can
 also be an array of drivers: an address is then excluded from every database.
 
 ### MySQL driver
@@ -139,6 +139,27 @@ Configuration example (`config.database`):
     "apiKey": "%{MAIL_SERVER_API_KEY}"
   }
 }
+```
+
+### Webhook database driver
+Reports bounces to another system over HTTP, for example the Etersoft sales system
+(`POST /api/integrations/mail-bounces`). For every address excluded for a delivery
+error it sends `POST <url>` with `Authorization: Bearer <apiKey>` and a JSON body:
+```json
+{"address": "user@example.com", "status": "5.1.1",
+ "diagnostic": "smtp; 550 5.1.1 User unknown", "date": "2026-12-01T10:15:00.000Z"}
+```
+`status` is the DSN status; bounces without one (non-standard formats) get `5.0.0`
+or `4.0.0` by the failure type. `date` is the date of the bounce letter. The answer
+`{"marked": true}` means the system marked the address. Any answer other than 2xx
+is an error: the letter stays in the mailbox and is processed again on the next run.
+Unsubscribe letters are not reported. `timeout` is in milliseconds (default 30000).
+Usually it is combined with another driver in an array:
+```json
+[
+  { "type": "mail-server", "options": { "backend": "http://localhost:8000", "apiKey": "%{MAIL_SERVER_API_KEY}" } },
+  { "type": "webhook", "options": { "url": "https://sales.example/api/integrations/mail-bounces", "apiKey": "%{SALES_BOUNCE_KEY}" } }
+]
 ```
 
 ### Dummy database driver
@@ -314,9 +335,11 @@ Sorter does not know anything about database itself - it only works with an obje
 certain interface. Interface `MailingDatabase`, described as TypeScript:
 ```ts
 interface MailingDatabase {
-  // called when processing DSNs
+  // called when processing DSNs: status is the DSN status ("5.1.1"; "5.0.0"/"4.0.0"
+  // for non-standard bounces), fullStatus is a readable description of the bounce
   // returns boolean - whether the address is present in database
-  disableEmailsForAddress (address: string, status: string, fullStatus: string): Promise<boolean>;
+  disableEmailsForAddress (address: string, status: string, fullStatus: string,
+    details: { date?: Date, diagnosticCode?: string }): Promise<boolean>;
 
   // called on unsubscribe mails
   // returns boolean - whether the address is present in database

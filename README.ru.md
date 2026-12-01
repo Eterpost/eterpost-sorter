@@ -92,7 +92,7 @@ $ docker run --rm -v $PWD/config.json:/app/config.json -e IMAP_PASSWORD=... mail
 ## Драйверы базы адресов
 
 mail-sorter может быть запущен напрямую или через написанную вами обёртку. Всё зависит от того,
-в каком виде представлена база адресов. Встроено три драйвера. `config.database` может быть
+в каком виде представлена база адресов. Встроено четыре драйвера. `config.database` может быть
 и массивом драйверов: тогда адрес исключается из каждой базы.
 
 ### Драйвер MySQL
@@ -139,6 +139,27 @@ mail-sorter может быть запущен напрямую или чере�
     "apiKey": "%{MAIL_SERVER_API_KEY}"
   }
 }
+```
+
+### Драйвер webhook
+Сообщает о недоставках другой системе по HTTP, например системе продаж Etersoft
+(`POST /api/integrations/mail-bounces`). На каждый адрес, исключаемый из-за ошибки
+доставки, отправляет `POST <url>` с `Authorization: Bearer <apiKey>` и телом JSON:
+```json
+{"address": "user@example.com", "status": "5.1.1",
+ "diagnostic": "smtp; 550 5.1.1 User unknown", "date": "2026-12-01T10:15:00.000Z"}
+```
+`status` — статус DSN; возвратам без него (нестандартные форматы) ставится `5.0.0`
+или `4.0.0` по типу ошибки. `date` — дата письма-возврата. Ответ `{"marked": true}`
+означает, что система отметила адрес. Любой ответ кроме 2xx — ошибка: письмо остаётся
+в ящике и обрабатывается заново при следующем запуске. Письма об отписке драйвер не
+передаёт. `timeout` — в миллисекундах (по умолчанию 30000). Обычно используется вместе
+с другим драйвером в массиве:
+```json
+[
+  { "type": "mail-server", "options": { "backend": "http://localhost:8000", "apiKey": "%{MAIL_SERVER_API_KEY}" } },
+  { "type": "webhook", "options": { "url": "https://sales.example/api/integrations/mail-bounces", "apiKey": "%{SALES_BOUNCE_KEY}" } }
+]
 ```
 
 ### Драйвер-заглушка
@@ -308,9 +329,11 @@ mailSorter.runCli({
 и работает с ним. Объект должен реализовывать интерфейс `MailingDatabase` (описан в синтаксисе TypeScript):
 ```ts
 interface MailingDatabase {
-  // вызывается при получении DSN
+  // вызывается при получении DSN: status — статус DSN ("5.1.1"; "5.0.0"/"4.0.0" у
+  // нестандартных возвратов), fullStatus — описание возврата для чтения
   // возвращаемый boolean - признак того, что адрес удалось найти в базе
-  disableEmailsForAddress (address: string, status: string, fullStatus: string): Promise<boolean>;
+  disableEmailsForAddress (address: string, status: string, fullStatus: string,
+    details: { date?: Date, diagnosticCode?: string }): Promise<boolean>;
 
   // вызывается при получении письма об отписке
   // возвращаемый boolean - признак того, что адрес удалось найти в базе

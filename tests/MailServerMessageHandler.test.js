@@ -68,6 +68,30 @@ describe('MailServerMessageHandler', function () {
       assert.ok(result.performedActions.length);
     });
 
+    it('should pass the DSN status, comment, date and diagnostic to the database',
+      async function () {
+        message.date = new Date('2026-12-01T10:15:00Z');
+        failureInfo.diagnosticCode = 'smtp; 550 User unknown';
+        await handler.processMessage(message);
+        assert.deepEqual(fakeDb.disableEmailsForAddress.mock.calls[0].arguments, [
+          testAddress, '5.1.1', 'DSN status = 5.1.1', {
+            date: message.date, diagnosticCode: 'smtp; 550 User unknown'
+          }
+        ]);
+      });
+
+    it('should derive the DSN status of non-standard bounces from the failure type',
+      async function () {
+        failureInfo.dsnStatus = '<unknown>';
+        await handler.processMessage(message);
+        assert.equal(fakeDb.disableEmailsForAddress.mock.calls[0].arguments[1], '5.0.0');
+
+        failureInfo.status = FailureTypes.TEMPORARY_FAILURE;
+        fakeStatsTracker.getTemporaryFailureCount = resolvesWith(3);
+        await handler.processMessage(message);
+        assert.equal(fakeDb.disableEmailsForAddress.mock.calls[1].arguments[1], '4.0.0');
+      });
+
     it('should not include additional action when DB returned false', async function () {
       fakeDb.disableEmailsForAddress = () => false;
       const result = await handler.processMessage(message);

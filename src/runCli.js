@@ -46,12 +46,14 @@ module.exports = function (additionalDbDrivers = {}, services = {}) {
   const MultiDatabase = require('./databases/MultiDatabase');
   const MailServerDatabase = require('./databases/MailServerDatabase');
   const DummyDatabase = require('./databases/DummyDatabase');
+  const WebhookDatabase = require('./databases/WebhookDatabase');
 
 
   const BUILTIN_DATABASES = {
     dummy: DummyDatabase,
     'mail-server': MailServerDatabase,
-    mysql: GenericMySqlDatabase
+    mysql: GenericMySqlDatabase,
+    webhook: WebhookDatabase
   };
 
   function createDatabase (config, logger) {

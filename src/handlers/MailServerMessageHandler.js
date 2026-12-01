@@ -1,5 +1,16 @@
 const FailureTypes = require('../FailureTypes');
 
+const DSN_STATUS = /^[245]\.\d{1,3}\.\d{1,3}$/;
+
+// Статус DSN для базы адресов: из возврата, а у нестандартных возвратов (без поля Status,
+// dsnStatus = '<unknown>') — по классу ошибки: 5.0.0 постоянная, 4.0.0 временная.
+function dsnStatusOf (failureInfo) {
+  if (DSN_STATUS.test(failureInfo.dsnStatus || '')) {
+    return failureInfo.dsnStatus;
+  }
+  return failureInfo.status === FailureTypes.INVALID_ADDRESS ? '5.0.0' : '4.0.0';
+}
+
 
 class MailServerMessageHandler {
   constructor (
@@ -57,7 +68,12 @@ class MailServerMessageHandler {
 
   async _performAction (failureInfo, statsActions) {
     if (await this._shouldExclude(failureInfo)) {
-      const excluded = await this.userDatabase.disableEmailsForAddress(failureInfo.recipient);
+      const excluded = await this.userDatabase.disableEmailsForAddress(
+        failureInfo.recipient, dsnStatusOf(failureInfo), failureInfo.comment, {
+          date: failureInfo.message && failureInfo.message.date,
+          diagnosticCode: failureInfo.diagnosticCode
+        }
+      );
       if (excluded) {
         statsActions.push('disabled emails (excluded from mailing database)');
       }
