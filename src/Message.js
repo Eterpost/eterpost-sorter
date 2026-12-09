@@ -41,11 +41,14 @@ class Message {
     }
   }
 
+  // Копия исходного письма из возврата; разбирается один раз
   getAdditionalAttachment () {
-    if (!this.additionalAttachmentString) {
-      return Promise.resolve(null);
+    if (!this.additionalAttachment) {
+      this.additionalAttachment = this.additionalAttachmentString ?
+        parseMessage(this.additionalAttachmentString) :
+        Promise.resolve(null);
     }
-    return parseMessage(this.additionalAttachmentString);
+    return this.additionalAttachment;
   }
 
   get replyToAddress () {

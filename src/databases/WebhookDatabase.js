@@ -1,8 +1,25 @@
 // Сообщает о недоставках внешней системе: POST JSON на `url` с ключом в Authorization: Bearer.
-// Тело: { address, status, diagnostic, date } — адрес, статус DSN ("5.1.1"), диагностика
-// сервера и время возврата (ISO 8601). Ответ — JSON, `marked: true`, если система отметила
+// Тело: { address, status, diagnostic, date, auth } — адрес, статус DSN ("5.1.1"),
+// диагностика сервера, время возврата (ISO 8601) и сведения о подлинности письма
+// (authBody). Ответ — JSON, `marked: true`, если система отметила
 // адрес. Любой ответ кроме 2xx — ошибка: письмо остаётся в ящике и обрабатывается заново
 // при следующем запуске. Отписки драйвер не передаёт.
+// Сведения о подлинности письма для тела запроса: имена полей — snake_case;
+// нет сведений — undefined (поле auth не передаётся)
+function authBody (auth) {
+  if (!auth) {
+    return undefined;
+  }
+  const body = {
+    dkim_signatures: auth.dkimSignatures,
+    envelope_from: auth.envelopeFrom,
+    from_domain: auth.fromDomain,
+    mentioned: auth.mentioned,
+    results: auth.results
+  };
+  return Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
+}
+
 class WebhookDatabase {
   constructor (config, logger) {
     if (!config.url) {
@@ -35,7 +52,8 @@ class WebhookDatabase {
         ...(details.diagnosticCode || fullStatus ?
           { diagnostic: String(details.diagnosticCode || fullStatus).slice(0, 2000) } :
           {}),
-        ...(date && !isNaN(date) ? { date: date.toISOString() } : {})
+        ...(date && !isNaN(date) ? { date: date.toISOString() } : {}),
+        auth: authBody(details.auth)
       }),
       headers,
       method: 'POST',

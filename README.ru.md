@@ -153,8 +153,25 @@ mail-sorter может быть запущен напрямую или чере�
 или `4.0.0` по типу ошибки. `date` — дата письма-возврата. Ответ `{"marked": true}`
 означает, что система отметила адрес. Любой ответ кроме 2xx — ошибка: письмо остаётся
 в ящике и обрабатывается заново при следующем запуске. Письма об отписке драйвер не
-передаёт. `timeout` — в миллисекундах (по умолчанию 30000). Обычно используется вместе
-с другим драйвером в массиве:
+передаёт. `timeout` — в миллисекундах (по умолчанию 30000).
+
+Необязательное поле `auth` — сведения о подлинности письма, на которое пришёл возврат:
+```json
+"auth": {"dkim_signatures": [{"domain": "etersoft.ru", "selector": "mail"}],
+         "envelope_from": "sender@etersoft.ru", "from_domain": "etersoft.ru",
+         "results": {"spf": "pass", "dkim": "pass", "dmarc": "pass"},
+         "mentioned": ["spf"]}
+```
+`dkim_signatures`, `envelope_from` (Return-Path, иначе `X-Postfix-Sender` из DSN Postfix)
+и `from_domain` берутся из копии письма в возврате. `results` — результаты SPF/DKIM/DMARC,
+если сервер добавил их в копию (самый верхний `Authentication-Results`,
+`ARC-Authentication-Results`, `Received-SPF`); сервер получателя обычно этого не делает,
+поэтому отказ по SPF/DMARC виден в основном в `mentioned` — механизмах, названных в
+тексте отказа. Пустые поля опускаются; если ничего не известно, `auth` нет. По этим
+сведениям получатель может не помечать адрес, если наше письмо ушло без подписи или
+с неверным конвертом.
+
+Обычно используется вместе с другим драйвером в массиве:
 ```json
 [
   { "type": "mail-server", "options": { "backend": "http://localhost:8000", "apiKey": "%{MAIL_SERVER_API_KEY}" } },
@@ -330,10 +347,12 @@ mailSorter.runCli({
 ```ts
 interface MailingDatabase {
   // вызывается при получении DSN: status — статус DSN ("5.1.1"; "5.0.0"/"4.0.0" у
-  // нестандартных возвратов), fullStatus — описание возврата для чтения
+  // нестандартных возвратов), fullStatus — описание возврата для чтения,
+  // details.auth: { dkimSignatures, envelopeFrom, fromDomain, results, mentioned }
+  // (см. драйвер webhook; null, если ничего не известно)
   // возвращаемый boolean - признак того, что адрес удалось найти в базе
   disableEmailsForAddress (address: string, status: string, fullStatus: string,
-    details: { date?: Date, diagnosticCode?: string }): Promise<boolean>;
+    details: { date?: Date, diagnosticCode?: string, auth?: AuthInfo }): Promise<boolean>;
 
   // вызывается при получении письма об отписке
   // возвращаемый boolean - признак того, что адрес удалось найти в базе

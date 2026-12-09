@@ -45,6 +45,7 @@ class DsnParser {
       comment,
       diagnosticCode,
       dsnStatus: status,
+      envelopeSender: this._extractEnvelopeSender(headers.get('x-postfix-sender')),
       listId: await this._extractListId(message),
       message,
       recipient,
@@ -53,6 +54,12 @@ class DsnParser {
     };
   }
 
+
+  // Отправитель конверта из поля Postfix «X-Postfix-Sender: rfc822; адрес»
+  _extractEnvelopeSender (value) {
+    const sender = value && value.replace(/^[^;]*;/, '').trim();
+    return sender || null;
+  }
 
   _convertDsnStatus (status) {
     if (!status) {

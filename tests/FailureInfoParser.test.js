@@ -48,5 +48,23 @@ describe('FailureInfoParser', function () {
       assert.ok(dsnParser.extract.mock.callCount() > 0);
       assert.ok(specialHeaderParser.extract.mock.callCount() > 0);
     });
+
+    it('should add the auth details of the returned letter', async function () {
+      result1 = { envelopeSender: 'other@youngreaders.ru' };
+      const message = await loadMessage('standard-dsn.eml');
+      const result = await parser.extractFailureInfo(message);
+      assert.deepEqual(result.auth, {
+        dkimSignatures: [{ domain: 'youngreaders.ru', selector: 'eterdkim' }],
+        envelopeFrom: 'noreply@youngreaders.ru',
+        fromDomain: 'youngreaders.ru'
+      });
+    });
+
+    it('should return null without failure info', async function () {
+      result1 = null;
+      result2 = false;
+      const message = await loadMessage('standard-dsn.eml');
+      assert.equal(await parser.extractFailureInfo(message), false);
+    });
   });
 });

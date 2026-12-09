@@ -154,6 +154,23 @@ or `4.0.0` by the failure type. `date` is the date of the bounce letter. The ans
 `{"marked": true}` means the system marked the address. Any answer other than 2xx
 is an error: the letter stays in the mailbox and is processed again on the next run.
 Unsubscribe letters are not reported. `timeout` is in milliseconds (default 30000).
+
+The optional `auth` field tells how the bounced letter was authenticated:
+```json
+"auth": {"dkim_signatures": [{"domain": "etersoft.ru", "selector": "mail"}],
+         "envelope_from": "sender@etersoft.ru", "from_domain": "etersoft.ru",
+         "results": {"spf": "pass", "dkim": "pass", "dmarc": "pass"},
+         "mentioned": ["spf"]}
+```
+`dkim_signatures`, `envelope_from` (Return-Path, else the Postfix `X-Postfix-Sender`)
+and `from_domain` come from the copy of the letter in the bounce. `results` holds the
+SPF/DKIM/DMARC results if a server added them to the copy (the topmost
+`Authentication-Results`, `ARC-Authentication-Results`, `Received-SPF`); the
+recipient's server usually does not, so a rejection for SPF/DMARC shows mostly in
+`mentioned`, the methods named in the diagnostic text. Missing fields are omitted;
+with nothing known `auth` is absent. The receiver can use it to avoid marking a
+recipient when our own letter was unsigned or sent with a wrong envelope.
+
 Usually it is combined with another driver in an array:
 ```json
 [
@@ -336,10 +353,12 @@ certain interface. Interface `MailingDatabase`, described as TypeScript:
 ```ts
 interface MailingDatabase {
   // called when processing DSNs: status is the DSN status ("5.1.1"; "5.0.0"/"4.0.0"
-  // for non-standard bounces), fullStatus is a readable description of the bounce
+  // for non-standard bounces), fullStatus is a readable description of the bounce,
+  // details.auth: { dkimSignatures, envelopeFrom, fromDomain, results, mentioned }
+  // (see the webhook driver; null when nothing is known)
   // returns boolean - whether the address is present in database
   disableEmailsForAddress (address: string, status: string, fullStatus: string,
-    details: { date?: Date, diagnosticCode?: string }): Promise<boolean>;
+    details: { date?: Date, diagnosticCode?: string, auth?: AuthInfo }): Promise<boolean>;
 
   // called on unsubscribe mails
   // returns boolean - whether the address is present in database

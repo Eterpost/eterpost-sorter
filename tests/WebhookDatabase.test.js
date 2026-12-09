@@ -74,6 +74,26 @@ describe('WebhookDatabase', function () {
     assert.equal(requests[0].authorization, undefined);
   });
 
+  it('should send the auth details in snake_case', async function () {
+    const database = new WebhookDatabase({ url }, logger);
+    await database.disableEmailsForAddress('a@example.com', '5.7.1', 'DSN status = 5.7.1', {
+      auth: {
+        dkimSignatures: [{ domain: 'etersoft.ru', selector: 'mail' }],
+        envelopeFrom: 'sender@etersoft.ru',
+        fromDomain: 'etersoft.ru',
+        mentioned: ['spf'],
+        results: { spf: 'fail' }
+      }
+    });
+    assert.deepEqual(requests[0].body.auth, {
+      dkim_signatures: [{ domain: 'etersoft.ru', selector: 'mail' }],
+      envelope_from: 'sender@etersoft.ru',
+      from_domain: 'etersoft.ru',
+      mentioned: ['spf'],
+      results: { spf: 'fail' }
+    });
+  });
+
   it('should return false when the address was not marked', async function () {
     reply.body = { marked: false };
     const database = new WebhookDatabase({ url }, logger);

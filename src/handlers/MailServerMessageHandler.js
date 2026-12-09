@@ -70,6 +70,7 @@ class MailServerMessageHandler {
     if (await this._shouldExclude(failureInfo)) {
       const excluded = await this.userDatabase.disableEmailsForAddress(
         failureInfo.recipient, dsnStatusOf(failureInfo), failureInfo.comment, {
+          auth: failureInfo.auth,
           date: failureInfo.message && failureInfo.message.date,
           diagnosticCode: failureInfo.diagnosticCode
         }
