@@ -3,6 +3,13 @@
 All notable changes to eterpost-sorter. Versions follow [Semantic Versioning](https://semver.org/);
 before 1.0 a minor version brings new features and a patch version brings fixes.
 
+## 0.5.0 — 2026-12-09
+
+- Bounces carry details on how the bounced letter was authenticated: DKIM signatures,
+  envelope sender and From domain of the returned copy, SPF/DKIM/DMARC results if a server
+  added them, and the auth methods named in the diagnostic text. Drivers get them as
+  `details.auth`; the `webhook` driver sends them as the `auth` field.
+
 ## 0.4.0 — 2026-12-01
 
 - New `webhook` database driver: reports every address excluded for a delivery error to
