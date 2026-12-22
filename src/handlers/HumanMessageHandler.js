@@ -1,3 +1,6 @@
+const { findMessageRef, isAddressedToMessage } = require('../messageRef');
+
+
 class Email {
   constructor (parameters) {
     this.attachments = parameters.attachments;
@@ -21,6 +24,9 @@ class HumanMessageHandler {
   }
 
   async processMessage (message) {
+    if (isAddressedToMessage(message)) {
+      return this._processMessageReply(message);
+    }
     const actions = [];
     const age = Math.floor((Date.now() - new Date(message.date).getTime()) / 86400000);
     const notOld = (age <= this.maxForwardDays);
@@ -33,6 +39,37 @@ class HumanMessageHandler {
     return {
       performedActions: actions,
       reason: `Human message${notOld ? '' : ', too old'}`,
+      skipped: false
+    };
+  }
+
+  // Письмо на адрес конверта одиночного письма (не возврат): в нём может быть
+  // копия письма с одноразовой ссылкой, поэтому вместо пересылки — короткое
+  // уведомление без текста, а само письмо удаляется
+  async _processMessageReply (message) {
+    const { id } = findMessageRef(message);
+    const actions = [];
+    if (this.forwardTo) {
+      await this.mailSender.sendEmail(new Email({
+        headers: {},
+        receivers: [{ email: this.forwardTo }],
+        subject: `Письмо на адрес одиночного письма ${id}`,
+        text: [
+          'На служебный адрес одиночного письма пришло письмо, не похожее на возврат.',
+          'Само письмо удалено: в нём может быть копия письма с одноразовой ссылкой.',
+          '',
+          `Письмо: ${id}`,
+          `От: ${message.fromAddress || '?'}`,
+          `Тема: ${message.subject || ''}`,
+          `Дата: ${message.date ? new Date(message.date).toISOString() : '?'}`
+        ].join('\n')
+      }));
+      actions.push(`notice sent to ${this.forwardTo}`);
+    }
+    return {
+      deleteMessage: true,
+      performedActions: actions,
+      reason: `Letter to the envelope of single message ${id}`,
       skipped: false
     };
   }

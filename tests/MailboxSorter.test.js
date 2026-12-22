@@ -38,6 +38,7 @@ function createFakeMailbox (getUnseenIds) {
         messagesToReturn.forEach(msg => onMessage(msg));
       });
     }),
+    deleteMessage: resolvesWith(),
     markAsRead: resolvesWith()
   };
 }
@@ -136,6 +137,17 @@ describe('MailboxSorter', function () {
     it('should mark as read when handler returns { skipped: false }', async function () {
       await sorter.sort();
       assert.ok(calledWith(fakeMailbox.markAsRead, messages[2].uid));
+    });
+
+    it('should delete a message when the handler asks for it', async function () {
+      handlerMap[TYPE_2].processMessage = resolvesWith({ deleteMessage: true, skipped: false });
+      await sorter.sort();
+      const type2 = messages.filter(message => message.type === TYPE_2);
+      assert.ok(type2.length);
+      for (const message of type2) {
+        assert.ok(calledWith(fakeMailbox.deleteMessage, message.uid));
+      }
+      assert.equal(fakeMailbox.deleteMessage.mock.callCount(), type2.length);
     });
 
     it('should not mark as read when handler returns false', async function () {

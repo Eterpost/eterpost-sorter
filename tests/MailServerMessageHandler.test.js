@@ -46,6 +46,55 @@ describe('MailServerMessageHandler', function () {
     });
   });
 
+  describe('#processMessage of single messages', function () {
+    beforeEach(function () {
+      fakeDb.reportMessageEvent = mock.fn(() => Promise.resolve(true));
+      failureInfo.messageRef = { id: 'k3m7q2x7a4b5c6d7', signature: 'abcdefgh' };
+      failureInfo.diagnosticCode = 'smtp; 550 5.1.1 No such user';
+      failureInfo.auth = { mentioned: ['spf'] };
+      message.date = new Date('2026-12-22T10:05:00Z');
+    });
+
+    it('should report the bounce to the message instead of excluding the address',
+      async function () {
+        const result = await handler.processMessage(message);
+        assert.equal(fakeDb.disableEmailsForAddress.mock.callCount(), 0);
+        assert.equal(fakeStatsTracker.countFailure.mock.callCount(), 0);
+        assert.deepEqual(fakeDb.reportMessageEvent.mock.calls[0].arguments, [
+          'k3m7q2x7a4b5c6d7', {
+            auth: { mentioned: ['spf'] },
+            date: '2026-12-22T10:05:00.000Z',
+            diagnostic: 'smtp; 550 5.1.1 No such user',
+            kind: 'permanent',
+            signature: 'abcdefgh',
+            status: '5.1.1'
+          }
+        ]);
+        assert.equal(result.deleteMessage, true);
+        assert.equal(result.skipped, false);
+      });
+
+    it('should tell temporary and spam bounces apart', async function () {
+      failureInfo.dsnStatus = '4.4.7';
+      await handler.processMessage(message);
+      failureInfo.spam = true;
+      failureInfo.dsnStatus = '5.7.1';
+      await handler.processMessage(message);
+      assert.deepEqual(
+        fakeDb.reportMessageEvent.mock.calls.map(call => call.arguments[1].kind),
+        ['temporary', 'spam']
+      );
+    });
+
+    it('should delete the bounce even without a driver for messages', async function () {
+      delete fakeDb.reportMessageEvent;
+      const result = await handler.processMessage(message);
+      assert.equal(fakeDb.disableEmailsForAddress.mock.callCount(), 0);
+      assert.equal(result.deleteMessage, true);
+      assert.deepEqual(result.performedActions, []);
+    });
+  });
+
   describe('#processMessage', function () {
     it('should return error on failure to extract info', async function () {
       failureInfo = null;

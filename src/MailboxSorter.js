@@ -55,7 +55,7 @@ class MailboxSorter extends EventEmitter {
   async _performActionsAndLogResult (message, result) {
     const messageInfo = `UID ${message.uid} (from ${message.fromAddress})`;
     if (result && !result.skipped) {
-      let performedActions = await this._performPostProcessActions(message);
+      let performedActions = await this._performPostProcessActions(message, result);
       if (result.performedActions) {
         performedActions = performedActions.concat(result.performedActions);
       }
@@ -76,9 +76,14 @@ class MailboxSorter extends EventEmitter {
     }
   }
 
-  async _performPostProcessActions (message) {
+  // result.deleteMessage — обработчик просит удалить письмо, даже если настройки
+  // этого не требуют (возврат одиночного письма: в копии одноразовая ссылка)
+  async _performPostProcessActions (message, result = {}) {
     const actionsPerformed = [];
     const actions = this._getActions(message.type);
+    if (result.deleteMessage) {
+      actions.delete = true;
+    }
     if (actions.markAsRead) {
       // Pass UID instead of seq no, because some servers do not work correctly
       // with seq numbers

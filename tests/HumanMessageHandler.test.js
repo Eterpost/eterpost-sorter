@@ -33,6 +33,23 @@ describe('HumanMessageHandler', function () {
   });
 
   describe('#processMessage', function () {
+    it('should send only a notice for a letter to a single message envelope',
+      async function () {
+        message.headerLines = [{
+          key: 'to', line: 'To: sender+msg-k3m7q2x7a4b5c6d7-abcdefgh@etersoft.ru'
+        }];
+        message.subject = 'Re: Confirm your email';
+        message.source = Buffer.from('secret link');
+        const result = await handler.processMessage(message);
+        assert.equal(result.deleteMessage, true);
+        const email = fakeSender.sendEmail.mock.calls[0].arguments[0];
+        assert.equal(email.attachments, undefined);
+        assert.equal(email.html, undefined);
+        assert.match(email.subject, /k3m7q2x7a4b5c6d7/);
+        assert.match(email.text, /Re: Confirm your email/);
+        assert.doesNotMatch(email.text, /secret link/);
+      });
+
     it('should forward emails that are no older than limit', async function () {
       const result = await handler.processMessage(message);
       assert.ok(fakeSender.sendEmail.mock.callCount() > 0);

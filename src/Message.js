@@ -8,6 +8,7 @@ class Message {
 
     this.attachments = data.attachments;
     this.headers = data.headers;
+    this.headerLines = data.headerLines;
     this.html = data.html;
     this.text = data.text;
     this.textAsHtml = data.textAsHtml;

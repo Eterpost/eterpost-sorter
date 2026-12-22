@@ -45,6 +45,10 @@ class MailServerMessageHandler {
       };
     }
 
+    if (failureInfo.messageRef) {
+      return this._reportMessageBounce(failureInfo);
+    }
+
     const statsActions = this.readonly ? [] : await this.statsTracker.countFailure(failureInfo);
 
     if (failureInfo.spam) {
@@ -57,6 +61,31 @@ class MailServerMessageHandler {
     }
 
     return await this._performAction(failureInfo, [...statsActions]);
+  }
+
+  // Возврат одиночного письма: событие письма в eterpost-server вместо исключения
+  // адреса из рассылок и статистики. В копии письма — одноразовая ссылка,
+  // поэтому возврат удаляется из ящика
+  async _reportMessageBounce (failureInfo) {
+    const status = dsnStatusOf(failureInfo);
+    const kind = failureInfo.spam ? 'spam' : status.charAt(0) === '5' ? 'permanent' : 'temporary';
+    const { id, signature } = failureInfo.messageRef;
+    const reported = typeof this.userDatabase.reportMessageEvent === 'function' &&
+      await this.userDatabase.reportMessageEvent(id, {
+        ...failureInfo.auth ? { auth: failureInfo.auth } : {},
+        ...failureInfo.message && failureInfo.message.date
+          ? { date: new Date(failureInfo.message.date).toISOString() } : {},
+        ...failureInfo.diagnosticCode ? { diagnostic: failureInfo.diagnosticCode } : {},
+        kind,
+        ...signature ? { signature } : {},
+        status
+      });
+    return {
+      deleteMessage: true,
+      performedActions: reported ? [`reported ${kind} bounce of message ${id}`] : [],
+      reason: `Bounce of single message ${id}: ${failureInfo.comment}`,
+      skipped: false
+    };
   }
 
   async _exceedsTemporaryFailureLimit (failureInfo) {

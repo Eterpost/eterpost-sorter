@@ -1,0 +1,63 @@
+Return-Path: <>
+Received: from mail.etersoft.ru (mail.etersoft.ru [91.232.225.46])
+	by office.etersoft.ru (Cyrus) with LMTPA;
+	Tue, 22 Dec 2026 13:05:02 +0300
+Received: by mail.etersoft.ru (Postfix)
+	id 4F1A26D7ECF; Tue, 22 Dec 2026 13:05:01 +0300 (MSK)
+Date: Tue, 22 Dec 2026 13:05:01 +0300 (MSK)
+From: MAILER-DAEMON@etersoft.ru (Mail Delivery System)
+Subject: Undelivered Mail Returned to Sender
+To: sender+msg-k3m7q2x7a4b5c6d7-abcdefgh@etersoft.ru
+Auto-Submitted: auto-replied
+MIME-Version: 1.0
+Content-Type: multipart/report; report-type=delivery-status;
+	boundary="9D3E06D64CA.1766397901/mail.etersoft.ru"
+Message-Id: <20261222100501.4F1A26D7ECF@mail.etersoft.ru>
+
+This is a MIME-encapsulated message.
+
+--9D3E06D64CA.1766397901/mail.etersoft.ru
+Content-Description: Notification
+Content-Type: text/plain; charset=us-ascii
+
+This is the mail system at host mail.etersoft.ru.
+
+I'm sorry to have to inform you that your message could not
+be delivered to one or more recipients. It's attached below.
+
+<no-such-user@yandex.ru>: host mx.yandex.ru[77.88.21.249] said: 550 5.7.1
+    No such user! (in reply to end of DATA command)
+
+--9D3E06D64CA.1766397901/mail.etersoft.ru
+Content-Description: Delivery report
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail.etersoft.ru
+X-Postfix-Queue-ID: 9D3E06D64CA
+X-Postfix-Sender: rfc822; sender+msg-k3m7q2x7a4b5c6d7-abcdefgh@etersoft.ru
+Arrival-Date: Tue, 22 Dec 2026 13:05:00 +0300 (MSK)
+
+Final-Recipient: rfc822; no-such-user@yandex.ru
+Original-Recipient: rfc822;no-such-user@yandex.ru
+Action: failed
+Status: 5.7.1
+Remote-MTA: dns; mx.yandex.ru
+Diagnostic-Code: smtp; 550 5.7.1 No such user!
+
+--9D3E06D64CA.1766397901/mail.etersoft.ru
+Content-Description: Undelivered Message Headers
+Content-Type: text/rfc822-headers
+
+Return-Path: <sender+msg-k3m7q2x7a4b5c6d7-abcdefgh@etersoft.ru>
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; d=eterfund.ru;
+	s=dkim; t=1766397900; h=From:To:Subject:Date:Message-ID;
+	b=AbCdEf
+From: Eterfund VPN <noreply@eterfund.ru>
+To: no-such-user@yandex.ru
+Subject: Confirm your email
+Message-ID: <k3m7q2x7a4b5c6d7@eterfund.ru>
+X-Eterpost-Message: k3m7q2x7a4b5c6d7
+Date: Tue, 22 Dec 2026 10:05:00 +0000
+MIME-Version: 1.0
+
+--9D3E06D64CA.1766397901/mail.etersoft.ru--

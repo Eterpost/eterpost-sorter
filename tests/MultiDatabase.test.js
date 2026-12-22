@@ -49,6 +49,20 @@ describe('MultiDatabase', function () {
     assert.deepEqual(databases.map(db => db.calls), [expected, expected]);
   });
 
+  it('should report message events only to databases that take them', async function () {
+    const withEvents = fakeDatabase(false);
+    withEvents.reportMessageEvent = async (...args) => {
+      withEvents.calls.push(args);
+      return true;
+    };
+    const plain = fakeDatabase(true);
+    const multi = new MultiDatabase([plain, withEvents]);
+    assert.equal(await multi.reportMessageEvent('k3m7q2x7a4b5c6d7', { kind: 'permanent' }), true);
+    assert.deepEqual(withEvents.calls, [['k3m7q2x7a4b5c6d7', { kind: 'permanent' }]]);
+    assert.deepEqual(plain.calls, []);
+    assert.equal(await new MultiDatabase([plain]).reportMessageEvent('x', {}), false);
+  });
+
   it('should pass the mailing number to every database on unsubscribe', async function () {
     const databases = [fakeDatabase(false), fakeDatabase(true)];
     await new MultiDatabase(databases).unsubscribeAddress('a@example.com', 42);
