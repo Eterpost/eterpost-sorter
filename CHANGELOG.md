@@ -3,6 +3,19 @@
 All notable changes to eterpost-sorter. Versions follow [Semantic Versioning](https://semver.org/);
 before 1.0 a minor version brings new features and a patch version brings fixes.
 
+## 0.6.0 — 2026-12-22
+
+- Bounces of eterpost-server single messages (envelope `<user>+msg-<id>-<signature>@`,
+  found in To, in `for <…>` of any Received header or in `X-Eterpost-Message` of the
+  returned copy) are reported to `POST /messages/<id>/events` of eterpost-server with
+  their kind (`permanent`, `temporary`, `spam`), status, diagnostic, date and auth
+  details. Such bounces do not exclude the address from mailings, are not counted in
+  mailing statistics and are deleted after processing.
+- A letter from a person to a `+msg-` address is not forwarded: `forwardTo` gets a short
+  notice (sender, subject, date, message id) and the letter is deleted.
+- Fixed: with an array of database drivers, bounce details (date, diagnostic, auth)
+  were lost and the `webhook` driver got only the address and status.
+
 ## 0.5.0 — 2026-12-09
 
 - Bounces carry details on how the bounced letter was authenticated: DKIM signatures,
