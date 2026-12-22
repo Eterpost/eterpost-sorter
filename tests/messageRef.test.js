@@ -40,6 +40,19 @@ describe('findMessageRef', function () {
     assert.deepEqual(findMessageRef(message), { id: ID, signature: 'abcdefgh' });
   });
 
+  it('should look through all Received after the round trip through amavis', async function () {
+    const message = await letter([
+      'Received: from mail.etersoft.ru by office.etersoft.ru (Cyrus) with LMTPA',
+      '\tfor <sender@etersoft.ru>; Tue, 22 Dec 2026 13:05:03 +0300',
+      'Received: from as.office.etersoft.ru by mail.etersoft.ru (Postfix)',
+      '\tfor <sender@etersoft.ru>; Tue, 22 Dec 2026 13:05:02 +0300',
+      'Received: from mx.example.net by mail.etersoft.ru (Postfix)',
+      `\tfor <sender+msg-${ID}-abcdefgh@etersoft.ru>; Tue, 22 Dec 2026 13:05:01 +0300`,
+      'To: someone@example.com'
+    ]);
+    assert.deepEqual(findMessageRef(message), { id: ID, signature: 'abcdefgh' });
+  });
+
   it('should fall back to X-Eterpost-Message of the returned copy', async function () {
     const message = await letter(['To: sender@etersoft.ru']);
     const original = await letter([`X-Eterpost-Message: ${ID}`]);
