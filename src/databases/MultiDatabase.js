@@ -3,10 +3,10 @@ class MultiDatabase {
     this.databases = databases;
   }
 
-  async disableEmailsForAddress (address, status, fullStatus) {
+  async disableEmailsForAddress (address, status, fullStatus, details) {
     let result = false;
     for (const db of this.databases) {
-      if (await db.disableEmailsForAddress(address, status, fullStatus)) {
+      if (await db.disableEmailsForAddress(address, status, fullStatus, details)) {
         result = true;
       }
     }

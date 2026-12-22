@@ -39,6 +39,16 @@ describe('MultiDatabase', function () {
     });
   }
 
+  it('should pass the status and details of a bounce to every database', async function () {
+    const databases = [fakeDatabase(false), fakeDatabase(true)];
+    const details = { date: new Date('2026-12-01T10:00:00Z'), diagnosticCode: 'smtp; 550' };
+    await new MultiDatabase(databases).disableEmailsForAddress(
+      'a@example.com', '5.1.1', 'DSN status = 5.1.1', details
+    );
+    const expected = [['a@example.com', '5.1.1', 'DSN status = 5.1.1', details]];
+    assert.deepEqual(databases.map(db => db.calls), [expected, expected]);
+  });
+
   it('should pass the mailing number to every database on unsubscribe', async function () {
     const databases = [fakeDatabase(false), fakeDatabase(true)];
     await new MultiDatabase(databases).unsubscribeAddress('a@example.com', 42);
